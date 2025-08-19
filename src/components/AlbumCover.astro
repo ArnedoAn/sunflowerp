@@ -1,0 +1,106 @@
+<section class="min-h-screen flex items-center justify-center relative overflow-hidden bg-gradient-to-br from-purple-50 via-yellow-50 to-purple-100" data-index="-1">
+  <!-- Textura de papel del libro -->
+  <div class="absolute inset-0 opacity-30" style="background-image: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><defs><pattern id=%22paper%22 patternUnits=%22userSpaceOnUse%22 width=%22100%22 height=%22100%22><rect width=%22100%22 height=%22100%22 fill=%22%23f5f5dc%22/><circle cx=%2220%22 cy=%2220%22 r=%221%22 fill=%22%23d4af37%22 opacity=%220.1%22/><circle cx=%2280%22 cy=%2280%22 r=%221%22 fill=%22%23d4af37%22 opacity=%220.1%22/></pattern></defs><rect width=%22100%22 height=%22100%22 fill=%22url(%23paper)%22/></svg>')"></div>
+
+  <!-- Sombra del libro -->
+  <div class="absolute inset-0 bg-gradient-to-r from-purple-200/20 via-transparent to-yellow-300/30"></div>
+
+  <!-- Portada del libro -->
+  <div class="relative z-10 max-w-2xl mx-auto px-6">
+    <div class="book-cover bg-gradient-to-br from-purple-100 to-yellow-100 rounded-3xl p-12 shadow-2xl border-4 border-purple-300/50 relative transform perspective-1000 rotate-y-2">
+      <!-- Efecto de páginas del libro -->
+      <div class="absolute inset-0 bg-purple-50/70 rounded-3xl transform rotate-1 -z-10"></div>
+      <div class="absolute inset-0 bg-yellow-50/40 rounded-3xl transform rotate-2 -z-20"></div>
+      <div class="absolute inset-0 bg-purple-50/20 rounded-3xl transform rotate-3 -z-30"></div>
+      
+      <!-- Decoración de esquinas -->
+      <div class="absolute top-4 left-4 w-8 h-8 border-l-4 border-t-4 border-yellow-600 rounded-tl-lg"></div>
+      <div class="absolute top-4 right-4 w-8 h-8 border-r-4 border-t-4 border-yellow-600 rounded-tr-lg"></div>
+      <div class="absolute bottom-4 left-4 w-8 h-8 border-l-4 border-b-4 border-yellow-600 rounded-bl-lg"></div>
+      <div class="absolute bottom-4 right-4 w-8 h-8 border-r-4 border-b-4 border-yellow-600 rounded-br-lg"></div>
+
+      <div class="text-center animate-fade-in">
+        <!-- Título principal -->
+        <div class="mb-8">
+          <h1 class="font-script text-5xl md:text-7xl text-purple-900 mb-4 drop-shadow-sm">
+            Our Love Story
+          </h1>
+          <div class="w-24 h-1 bg-gradient-to-r from-yellow-500 to-purple-600 mx-auto rounded-full"></div>
+        </div>
+        
+        <!-- Subtítulo -->
+        <p class="font-serif text-lg md:text-xl text-purple-800 mb-8 leading-relaxed">
+          Un álbum de recuerdos que guardan<br/>
+          la magia de nuestro amor
+        </p>
+
+        <!-- Decoración central -->
+        <div class="flex justify-center mb-8">
+          <div class="relative">
+            <svg class="w-16 h-16 text-yellow-600" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5 2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z"/>
+            </svg>
+            <div class="absolute -inset-4 border-2 border-purple-400 rounded-full opacity-30"></div>
+          </div>
+        </div>
+
+        <!-- Instrucción -->
+        <div class="animate-slide-up" style="animation-delay: 0.5s;">
+          <p class="text-purple-700 text-base mb-6 font-serif italic">
+            "Cada página cuenta una historia de amor..."
+          </p>
+          
+          <p class="text-yellow-700 text-sm font-sans">
+            Usa los controles de navegación para hojear las páginas
+          </p>
+        </div>
+      </div>
+
+      <!-- Efecto de brillo en la portada -->
+      <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent rounded-3xl pointer-events-none"></div>
+    </div>
+  </div>
+
+  <!-- Elementos decorativos flotantes -->
+  <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+    <div class="absolute top-1/4 left-1/6 w-3 h-3 text-yellow-400 animate-float opacity-60">
+      <svg fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21Z"/>
+      </svg>
+    </div>
+    <div class="absolute top-3/4 right-1/6 w-4 h-4 text-purple-400 animate-float opacity-40" style="animation-delay: 1s;">
+      <svg fill="currentColor" viewBox="0 0 24 24">
+        <path d="M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z"/>
+      </svg>
+    </div>
+    <div class="absolute top-1/2 right-3/4 w-2 h-2 text-yellow-600 animate-float opacity-80" style="animation-delay: 2s;">
+      <svg fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12,2L13.09,8.26L22,9L17,14L18.18,22.73L12,19.27L5.82,22.73L7,14L2,9L10.91,8.26L12,2Z"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<style>
+  .book-cover {
+    box-shadow: 
+      0 25px 50px rgba(0, 0, 0, 0.25),
+      0 15px 35px rgba(0, 0, 0, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+  
+  .rotate-y-2 {
+    transform: rotateY(2deg) rotateX(2deg);
+  }
+  
+  @media (max-width: 768px) {
+    .book-cover {
+      padding: 2rem;
+      margin: 1rem;
+    }
+  }
+</style>

@@ -1,0 +1,170 @@
+<!-- Navegación estilo libro -->
+<nav class="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50">
+  <div class="book-navigation bg-purple-100/95 backdrop-blur-lg rounded-2xl px-8 py-4 shadow-2xl border-2 border-yellow-200/50 relative">
+    <!-- Efecto de páginas del libro -->
+    <div class="absolute inset-0 bg-yellow-50/50 rounded-2xl transform rotate-1 -z-10"></div>
+    <div class="absolute inset-0 bg-purple-50/30 rounded-2xl transform rotate-2 -z-20"></div>
+    
+    <div class="flex items-center space-x-6">
+      <!-- Botón anterior -->
+      <button 
+        id="prev-page" 
+        class="page-nav-btn flex items-center space-x-2 px-4 py-2 rounded-xl bg-yellow-200/50 hover:bg-yellow-300/70 transition-all duration-300 text-purple-800 hover:text-purple-900 disabled:opacity-50 disabled:cursor-not-allowed"
+        aria-label="Página anterior"
+      >
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/>
+        </svg>
+        <span class="font-serif text-sm">Anterior</span>
+      </button>
+
+      <!-- Indicador de páginas -->
+      <div class="flex items-center space-x-3">
+        <span class="font-script text-purple-800 text-lg">Página</span>
+        <div class="flex items-center space-x-1">
+          <span id="current-page" class="font-serif text-xl font-bold text-purple-900">1</span>
+          <span class="text-yellow-700">/</span>
+          <span id="total-pages" class="font-serif text-lg text-yellow-700">6</span>
+        </div>
+      </div>
+
+      <!-- Botón siguiente -->
+      <button 
+        id="next-page" 
+        class="page-nav-btn flex items-center space-x-2 px-4 py-2 rounded-xl bg-yellow-200/50 hover:bg-yellow-300/70 transition-all duration-300 text-purple-800 hover:text-purple-900"
+        aria-label="Página siguiente"
+      >
+        <span class="font-serif text-sm">Siguiente</span>
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Marcador de libro -->
+    <div class="absolute -top-2 right-8 w-4 h-8 bg-yellow-500 rounded-b-lg shadow-md bookmark"></div>
+  </div>
+</nav>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const prevBtn = document.getElementById('prev-page') as HTMLButtonElement;
+    const nextBtn = document.getElementById('next-page') as HTMLButtonElement;
+    const currentPageSpan = document.getElementById('current-page');
+    const totalPagesSpan = document.getElementById('total-pages');
+    
+    let currentPage = 1;
+    let totalPages = 1; // Se calculará dinámicamente
+    
+    // Calcular total de páginas dinámicamente
+    function calculateTotalPages() {
+      const sections = document.querySelectorAll('section');
+      totalPages = sections.length;
+      if (totalPagesSpan) {
+        totalPagesSpan.textContent = totalPages.toString();
+      }
+    }
+    
+    // Función global para actualizar navegación
+    (window as any).updateNavigation = (index: number) => {
+      // El index viene del dataset, donde -1 significa portada, 0-4 son las memorias
+      if (index === -1) {
+        currentPage = 1; // Portada
+      } else {
+        currentPage = index + 2; // +2 porque: +1 para la portada, +1 porque index empieza en 0
+      }
+      updatePageDisplay();
+    };
+    
+    function updatePageDisplay() {
+      if (currentPageSpan) {
+        currentPageSpan.textContent = currentPage.toString();
+      }
+      
+      // Actualizar estado de botones
+      if (prevBtn) {
+        prevBtn.disabled = currentPage === 1;
+        if (currentPage === 1) {
+          prevBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+          prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+      }
+      
+      if (nextBtn) {
+        nextBtn.disabled = currentPage === totalPages;
+        if (currentPage === totalPages) {
+          nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+          nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+      }
+    }
+    
+    // Navegación por botones
+    prevBtn?.addEventListener('click', () => {
+      if (currentPage > 1) {
+        const sections = document.querySelectorAll('section');
+        const targetIndex = currentPage - 2; // -1 para ir a la página anterior, -1 porque array empieza en 0
+        if (sections[targetIndex]) {
+          sections[targetIndex].scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    });
+    
+    nextBtn?.addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        const sections = document.querySelectorAll('section');
+        const targetIndex = currentPage; // currentPage porque queremos la siguiente página (array 0-based)
+        if (sections[targetIndex]) {
+          sections[targetIndex].scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    });
+    
+    // Inicializar
+    calculateTotalPages();
+    updatePageDisplay();
+    
+    // Marcar la portada como página actual al cargar
+    (window as any).updateNavigation(-1);
+  });
+</script>
+
+<style>
+  .book-navigation {
+    box-shadow: 
+      0 10px 25px rgba(0, 0, 0, 0.2),
+      0 4px 10px rgba(0, 0, 0, 0.1);
+  }
+  
+  .page-nav-btn {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+  }
+  
+  .page-nav-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+  
+  .page-nav-btn:active:not(:disabled) {
+    transform: translateY(0px) scale(0.95);
+  }
+  
+  .bookmark {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+  }
+  
+  @media (max-width: 640px) {
+    .book-navigation {
+      margin: 0 1rem;
+      padding: 1rem;
+    }
+    
+    .page-nav-btn span {
+      display: none;
+    }
+  }
+</style>
+

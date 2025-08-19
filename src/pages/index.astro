@@ -1,0 +1,204 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AlbumCover from '../components/AlbumCover.astro';
+import MemorySection from '../components/MemorySection.astro';
+import AlbumNavigation from '../components/AlbumNavigation.astro';
+
+import '../styles/global.css'
+
+// Import JSON data (fallback local)
+import memoriesDataLocal from '../data/memories.json';
+
+// Cargar memorias - con fallback a datos locales
+let memoriesData = memoriesDataLocal;
+let dataSource = 'local';
+
+// Intentar cargar desde Google Drive en build time
+const GOOGLE_DRIVE_URL = import.meta.env.VITE_GOOGLE_DRIVE_URL || 
+                         import.meta.env.PUBLIC_GOOGLE_DRIVE_URL;
+
+if (GOOGLE_DRIVE_URL) {
+  try {
+    console.log('🌐 Intentando cargar memorias desde Google Drive...');
+    const response = await fetch(GOOGLE_DRIVE_URL, {
+      signal: AbortSignal.timeout(8000)
+    });
+    
+    if (response.ok) {
+      const googleDriveMemories = await response.json();
+      if (Array.isArray(googleDriveMemories) && googleDriveMemories.length > 0) {
+        memoriesData = googleDriveMemories;
+        dataSource = 'google-drive';
+        console.log('✅ Memorias cargadas desde Google Drive:', memoriesData.length);
+      } else {
+        console.warn('⚠️ Datos de Google Drive no válidos, usando fallback local');
+      }
+    } else {
+      console.warn(`⚠️ Error HTTP ${response.status}, usando fallback local`);
+    }
+  } catch (error) {
+    console.warn('⚠️ Fallback a memorias locales:', (error as Error).message);
+  }
+} else {
+  console.log('📁 Usando memorias locales (no hay URL de Google Drive configurada)');
+}
+
+const buildInfo = {
+  source: dataSource,
+  count: memoriesData.length,
+  buildTime: new Date().toISOString(),
+  hasGoogleDriveUrl: !!GOOGLE_DRIVE_URL
+};
+
+console.log('📊 Build Info:', buildInfo);
+---
+
+<Layout>
+  <meta name="build-info" content={JSON.stringify(buildInfo)} />
+  
+  <AlbumNavigation />
+  
+  <main class="album-container" data-source={dataSource} data-count={memoriesData.length}>
+    <AlbumCover />
+    
+    {memoriesData.map((memory, index) => (
+      <MemorySection 
+        image={memory.image}
+        text={memory.text}
+        song={memory.song}
+        index={index}
+      />
+    ))}
+  </main>
+</Layout>
+
+<script>  
+  // Solo JavaScript mínimo para interacciones del cliente
+  document.addEventListener('DOMContentLoaded', () => {
+    console.log('🚀 Aplicación inicializada con Astro nativo');
+    
+    // Obtener info del build desde el DOM
+    const container = document.querySelector('.album-container') as HTMLElement;
+    const source = container?.dataset.source || 'unknown';
+    const count = container?.dataset.count || '0';
+    
+    console.log(`📊 Memorias cargadas: ${count} (fuente: ${source})`);
+    
+    // Guardar info en window para compatibilidad con otros scripts
+    (window as any).buildInfo = {
+      source,
+      count: parseInt(count),
+      buildTime: document.querySelector('meta[name="build-info"]')?.getAttribute('content')
+    };
+    
+    // Evento para compatibilidad con componentes que lo esperan
+    window.dispatchEvent(new CustomEvent('memoriesDataLoaded', { 
+      detail: { 
+        memories: [], // Los datos ya están renderizados en el DOM
+        source,
+        count: parseInt(count),
+        buildTime: true // Indica que fue cargado en build time
+      } 
+    }));
+  });
+
+  // Intersection Observer for scroll animations
+  const observerOptions = {
+    threshold: 0.5,
+    rootMargin: '-10% 0px -10% 0px'
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      const section = entry.target as HTMLElement;
+      const index = parseInt(section.dataset.index || '0');
+      const textElement = section.querySelector('.memory-text');
+      
+      if (entry.isIntersecting) {
+        // Animate text
+        if (textElement) {
+          textElement.classList.remove('opacity-0', 'translate-y-8');
+          textElement.classList.add('opacity-100', 'translate-y-0');
+        }
+        
+        // Update navigation
+        if ((window as any).updateNavigation) {
+          (window as any).updateNavigation(index);
+        }
+
+      } else {
+        // Reset text animation
+        if (textElement) {
+          textElement.classList.add('opacity-0', 'translate-y-8');
+          textElement.classList.remove('opacity-100', 'translate-y-0');
+        }
+      }
+    });
+  }, observerOptions);
+
+  // Observe all sections including album cover
+  document.addEventListener('DOMContentLoaded', () => {
+    const sections = document.querySelectorAll('section');
+    sections.forEach(section => observer.observe(section));
+  });
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const sections = document.querySelectorAll('.memory-section, section');
+      const currentIndex = Array.from(sections).findIndex(section => {
+        const rect = section.getBoundingClientRect();
+        return rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2;
+      });
+      
+      let targetIndex;
+      if (e.key === 'ArrowDown') {
+        targetIndex = Math.min(currentIndex + 1, sections.length - 1);
+      } else {
+        targetIndex = Math.max(currentIndex - 1, 0);
+      }
+      
+      sections[targetIndex]?.scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+
+  // API pública para compatibilidad (ahora solo retorna info del build)
+  (window as any).getMemoriesStatus = () => {
+    const buildInfo = (window as any).buildInfo || {};
+    return {
+      data: [], // Los datos están en el DOM, no en memoria
+      source: buildInfo.source || 'unknown',
+      count: buildInfo.count || 0,
+      buildTime: true,
+      hasGoogleDriveUrl: buildInfo.source === 'google-drive'
+    };
+  };
+
+  // Función de recarga que ahora solo hace refresh de la página
+  (window as any).reloadFromGoogleDrive = () => {
+    console.log('🔄 Recarga solicitada - refrescando página para rebuild...');
+    window.location.reload();
+  };
+
+  // Debug info para desarrollo
+  if (import.meta.env.MODE === 'development') {
+    console.log('🔧 Modo desarrollo activo');
+    console.log('📊 Estado de memorias:', (window as any).getMemoriesStatus());
+  }
+</script>
+
+<style>
+  .album-container {
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  }
+  
+  /* Indicador de desarrollo */
+  .album-container[data-source="local"]::before {
+    content: '';
+  }
+  
+  .album-container[data-source="google-drive"]::before {
+    content: '';
+  }
+</style>

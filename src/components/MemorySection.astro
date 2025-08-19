@@ -1,0 +1,292 @@
+---
+import SimpleSpotifyPlayer from './SimpleSpotifyPlayer.astro';
+import iconsDataLocal from '../data/icons.json';
+
+interface Props {
+  image: string;
+  text: string;
+  song: string;
+  index: number;
+}
+
+const { image, text, song, index } = Astro.props;
+
+// Cargar iconos - con fallback a datos locales
+let iconsData = iconsDataLocal;
+let iconsSource = 'local';
+
+// Intentar cargar desde Google Drive en build time
+const GOOGLE_DRIVE_ICONS_URL = import.meta.env.VITE_GOOGLE_DRIVE_ICONS_URL || 
+                               import.meta.env.PUBLIC_GOOGLE_DRIVE_ICONS_URL;
+
+if (GOOGLE_DRIVE_ICONS_URL) {
+  try {
+    console.log('🌐 Intentando cargar iconos desde Google Drive...');
+    const response = await fetch(GOOGLE_DRIVE_ICONS_URL, {
+      signal: AbortSignal.timeout(5000)
+    });
+    
+    if (response.ok) {
+      const googleDriveIcons = await response.json();
+      if (Array.isArray(googleDriveIcons) && googleDriveIcons.length > 0) {
+        iconsData = googleDriveIcons;
+        iconsSource = 'google-drive';
+        console.log('✅ Iconos cargados desde Google Drive:', iconsData.length);
+      }
+    }
+  } catch (error) {
+    console.warn('⚠️ Fallback a iconos locales:', (error as Error).message);
+  }
+} else {
+  console.log('📁 Usando iconos locales (no hay URL de Google Drive configurada)');
+}
+
+// Seleccionar icono aleatorio para esta instancia
+const randomIcon = iconsData[Math.floor(Math.random() * iconsData.length)];
+
+// SVG de emergencia
+const emergencySVG = `<svg fill="currentColor" viewBox="0 0 24 24" class="w-6 h-6"><path d="M12,2L13.09,8.26L22,9L17,14L18.18,22.73L12,19.27L5.82,22.73L7,14L2,9L10.91,8.26L12,2Z"/></svg>`;
+---
+
+<section 
+  class="memory-section min-h-screen relative flex items-center justify-center page-transition"
+  data-index={index}
+  data-icons-source={iconsSource}
+>
+  <!-- Fondo estilo página de libro -->
+  <div class="absolute inset-0 bg-gradient-to-br from-purple-50 to-yellow-50">
+    <!-- Textura de papel -->
+    <div class="absolute inset-0 opacity-20" style="background-image: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><defs><pattern id=%22paper-texture%22 patternUnits=%22userSpaceOnUse%22 width=%2250%22 height=%2250%22><rect width=%2250%22 height=%2250%22 fill=%22%23f5f5dc%22/><circle cx=%2210%22 cy=%2210%22 r=%220.5%22 fill=%22%23d4af37%22 opacity=%220.1%22/><circle cx=%2240%22 cy=%2240%22 r=%220.5%22 fill=%22%23d4af37%22 opacity=%220.1%22/></pattern></defs><rect width=%22100%22 height=%22100%22 fill=%22url(%23paper-texture)%22/></svg>')"></div>
+    
+    <!-- Sombra de encuadernación -->
+    <div class="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-purple-200/30 to-transparent"></div>
+    
+    <!-- Líneas de margen -->
+    <div class="absolute left-20 top-0 bottom-0 w-px bg-purple-300/30"></div>
+    <div class="absolute left-24 top-0 bottom-0 w-px bg-yellow-300/20"></div>
+  </div>
+
+  <!-- Imagen principal que ocupa toda la pantalla -->
+  <div class="absolute inset-0">
+    <div class="relative w-full h-full">
+      <!-- Imagen de fondo con overlay -->
+      <div class="absolute inset-0 overflow-hidden">
+        <img 
+          src={image} 
+          alt={`Recuerdo ${index + 1}`}
+          class="w-full h-full object-cover"
+          loading="lazy"
+        />
+        <!-- Overlay gradiente para legibilidad -->
+        <div class="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/60"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-black/20 via-transparent to-black/20"></div>
+      </div>
+      
+      <!-- Simple Spotify Player en la esquina superior -->
+      <SimpleSpotifyPlayer song={song} index={index} />
+    </div>
+  </div>
+
+  <!-- Contenido de texto superpuesto -->
+  <div class="relative z-20 w-full h-full flex items-end justify-center pb-32">
+    <div class="max-w-4xl mx-auto px-6 w-full">
+      <div class="memory-text opacity-0 transform translate-y-8 transition-all duration-1000 ease-out">
+        <!-- Cuadro de texto con fondo transparente y blur -->
+        <div class="book-page-content bg-white/20 backdrop-blur-xl rounded-3xl p-8 md:p-12 shadow-2xl border-2 border-white/30 relative mx-auto max-w-3xl">
+          <!-- Decoración de página -->
+          <div class="absolute top-4 left-4 w-8 h-8 border-l-3 border-t-3 border-yellow-500 rounded-tl-xl"></div>
+          <div class="absolute top-4 right-4 w-8 h-8 border-r-3 border-t-3 border-yellow-500 rounded-tr-xl"></div>
+          <div class="absolute bottom-4 left-4 w-8 h-8 border-l-3 border-b-3 border-yellow-500 rounded-bl-xl"></div>
+          <div class="absolute bottom-4 right-4 w-8 h-8 border-r-3 border-b-3 border-yellow-500 rounded-br-xl"></div>
+          
+          <!-- Texto principal -->
+          <div class="text-center">
+            <blockquote class="text-lg md:text-xl lg:text-2xl text-white leading-relaxed font-serif italic relative drop-shadow-lg">
+              <span class="text-5xl text-yellow-300 absolute -top-4 -left-4 opacity-70">"</span>
+              {text}
+              <span class="text-5xl text-yellow-300 absolute -bottom-6 -right-4 opacity-70">"</span>
+            </blockquote>
+            
+            <!-- Decoración inferior con icono aleatorio -->
+            <div class="mt-8 flex justify-center">
+              <div class="flex items-center space-x-4">
+                <div class="w-12 h-0.5 bg-gradient-to-r from-transparent to-yellow-400"></div>
+                <div class="random-icon w-6 h-6 text-yellow-400 flex items-center justify-center">
+                  {randomIcon.url ? (
+                    <img 
+                      src={randomIcon.url} 
+                      alt={randomIcon.alt || 'Icono'} 
+                      class="w-6 h-6 object-cover rounded-full transition-opacity duration-300"
+                      onerror={`this.style.display='none'; this.nextElementSibling.style.display='block';`}
+                    />
+                    <div style="display: none;" set:html={emergencySVG} />
+                  ) : (
+                    <div set:html={emergencySVG} />
+                  )}
+                </div>
+                <div class="w-12 h-0.5 bg-gradient-to-l from-transparent to-yellow-400"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Elementos decorativos de página -->
+  <div class="absolute top-8 right-8 text-yellow-400 opacity-30 animate-float">
+    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M12,2L13.09,8.26L22,9L17,14L18.18,22.73L12,19.27L5.82,22.73L7,14L2,9L10.91,8.26L12,2Z"/>
+    </svg>
+  </div>
+  
+  <div class="absolute bottom-8 left-8 text-purple-400 opacity-30 animate-float" style="animation-delay: 1s;">
+    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M17,12H7L12,7L17,12M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2Z"/>
+    </svg>
+  </div>
+</section>
+
+<style>
+  .memory-section {
+    position: sticky;
+    top: 0;
+  }
+  
+  .photo-frame {
+    box-shadow: 
+      0 20px 40px rgba(0, 0, 0, 0.2),
+      0 8px 16px rgba(0, 0, 0, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+  
+  .photo-frame:hover {
+    box-shadow: 
+      0 25px 50px rgba(0, 0, 0, 0.25),
+      0 10px 20px rgba(0, 0, 0, 0.15),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+  
+  .book-page-content {
+    box-shadow: 
+      0 10px 20px rgba(0, 0, 0, 0.1),
+      0 4px 8px rgba(0, 0, 0, 0.05);
+  }
+  
+  /* Efecto de escritura a mano */
+  .memory-text blockquote {
+    animation: handwriting 2s ease-out forwards;
+    animation-delay: 0.5s;
+    opacity: 0;
+  }
+  
+  .memory-text.opacity-100 blockquote {
+    opacity: 1;
+  }
+  
+  @keyframes handwriting {
+    0% {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    20% {
+      opacity: 0.3;
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  /* Responsive adjustments */
+  @media (max-width: 1024px) {
+    .photo-frame {
+      transform: rotate(0deg) !important;
+    }
+    
+    .memory-section .grid {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    
+    .memory-section .absolute.inset-0.flex {
+      position: relative;
+      margin-bottom: 2rem;
+    }
+  }
+  
+  @media (max-width: 640px) {
+    .photo-frame {
+      padding: 0.75rem;
+      padding-bottom: 1.5rem;
+    }
+    
+    .book-page-content {
+      padding: 1.5rem;
+    }
+  }
+</style>
+
+<script>
+  // Solo el JavaScript mínimo necesario para animaciones
+  document.addEventListener('DOMContentLoaded', () => {
+    // Intersection Observer for scroll animations
+    const observerOptions = {
+      threshold: 0.5,
+      rootMargin: '-10% 0px -10% 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const section = entry.target as HTMLElement;
+        const index = parseInt(section.dataset.index || '0');
+        const textElement = section.querySelector('.memory-text');
+        
+        if (entry.isIntersecting) {
+          // Animate text
+          if (textElement) {
+            textElement.classList.remove('opacity-0', 'translate-y-8');
+            textElement.classList.add('opacity-100', 'translate-y-0');
+          }
+          
+          // Update navigation
+          if ((window as any).updateNavigation) {
+            (window as any).updateNavigation(index);
+          }
+
+        } else {
+          // Reset text animation
+          if (textElement) {
+            textElement.classList.add('opacity-0', 'translate-y-8');
+            textElement.classList.remove('opacity-100', 'translate-y-0');
+          }
+        }
+      });
+    }, observerOptions);
+
+    // Observe all sections
+    const sections = document.querySelectorAll('section');
+    sections.forEach(section => observer.observe(section));
+  });
+
+  // Optional: Add keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const sections = document.querySelectorAll('.memory-section, section');
+      const currentIndex = Array.from(sections).findIndex(section => {
+        const rect = section.getBoundingClientRect();
+        return rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2;
+      });
+      
+      let targetIndex;
+      if (e.key === 'ArrowDown') {
+        targetIndex = Math.min(currentIndex + 1, sections.length - 1);
+      } else {
+        targetIndex = Math.max(currentIndex - 1, 0);
+      }
+      
+      sections[targetIndex]?.scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+</script>

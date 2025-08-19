@@ -9,29 +9,38 @@ import '../styles/global.css'
 // Import JSON data (fallback local)
 import memoriesDataLocal from '../data/memories.json';
 
+type MemoryItem = {
+  image: string;
+  text: string;
+  song?: string;
+};
+
 // Cargar memorias - con fallback a datos locales
-let memoriesData = memoriesDataLocal;
-let dataSource = 'local';
+let memoriesData: MemoryItem[] = memoriesDataLocal;
+let dataSource: 'local' | 'github' = 'local';
 
-// Intentar cargar desde Google Drive en build time
-const GOOGLE_DRIVE_URL = import.meta.env.VITE_GOOGLE_DRIVE_URL || 
-                         import.meta.env.PUBLIC_GOOGLE_DRIVE_URL;
+// Intentar cargar desde GitHub Raw en build time
+const DATA_URL = import.meta.env.VITE_DATA_URL;
 
-if (GOOGLE_DRIVE_URL) {
+if (DATA_URL) {
   try {
-    console.log('🌐 Intentando cargar memorias desde Google Drive...');
-    const response = await fetch(GOOGLE_DRIVE_URL, {
-      signal: AbortSignal.timeout(8000)
+    console.log('🌐 Intentando cargar memorias desde GitHub Raw...');
+    const response = await fetch(DATA_URL, {
+      // GitHub Raw pasa por una CDN; timeout útil si hay problemas de red
+      signal: AbortSignal.timeout(8000),
+      // cache: 'no-store' aquí no siempre evita el caché de la CDN, pero no estorba
+      cache: 'no-store'
     });
-    
+
     if (response.ok) {
-      const googleDriveMemories = await response.json();
-      if (Array.isArray(googleDriveMemories) && googleDriveMemories.length > 0) {
-        memoriesData = googleDriveMemories;
-        dataSource = 'google-drive';
-        console.log('✅ Memorias cargadas desde Google Drive:', memoriesData.length);
+      const remote = await response.json();
+
+      if (Array.isArray(remote) && remote.length > 0) {
+        memoriesData = remote;
+        dataSource = 'github';
+        console.log('✅ Memorias cargadas desde GitHub:', memoriesData.length);
       } else {
-        console.warn('⚠️ Datos de Google Drive no válidos, usando fallback local');
+        console.warn('⚠️ Datos de GitHub no válidos, usando fallback local');
       }
     } else {
       console.warn(`⚠️ Error HTTP ${response.status}, usando fallback local`);
@@ -40,14 +49,14 @@ if (GOOGLE_DRIVE_URL) {
     console.warn('⚠️ Fallback a memorias locales:', (error as Error).message);
   }
 } else {
-  console.log('📁 Usando memorias locales (no hay URL de Google Drive configurada)');
+  console.log('📁 Usando memorias locales (no hay VITE_DATA_URL configurada)');
 }
 
 const buildInfo = {
   source: dataSource,
   count: memoriesData.length,
   buildTime: new Date().toISOString(),
-  hasGoogleDriveUrl: !!GOOGLE_DRIVE_URL
+  hasDataUrl: !!DATA_URL
 };
 
 console.log('📊 Build Info:', buildInfo);
@@ -58,7 +67,7 @@ console.log('📊 Build Info:', buildInfo);
   
   <AlbumNavigation />
   
-  <main class="album-container" data-source={dataSource} data-count={memoriesData.length}>
+  <main class="album-container" data-source={buildInfo.source} data-count={buildInfo.count}>
     <AlbumCover />
     
     {memoriesData.map((memory, index) => (
@@ -72,32 +81,32 @@ console.log('📊 Build Info:', buildInfo);
   </main>
 </Layout>
 
-<script>  
+<script>
   // Solo JavaScript mínimo para interacciones del cliente
   document.addEventListener('DOMContentLoaded', () => {
     console.log('🚀 Aplicación inicializada con Astro nativo');
-    
+
     // Obtener info del build desde el DOM
-    const container = document.querySelector('.album-container') as HTMLElement;
+    const container = document.querySelector('.album-container');
     const source = container?.dataset.source || 'unknown';
     const count = container?.dataset.count || '0';
-    
+
     console.log(`📊 Memorias cargadas: ${count} (fuente: ${source})`);
-    
+
     // Guardar info en window para compatibilidad con otros scripts
-    (window as any).buildInfo = {
+    window.buildInfo = {
       source,
       count: parseInt(count),
       buildTime: document.querySelector('meta[name="build-info"]')?.getAttribute('content')
     };
-    
+
     // Evento para compatibilidad con componentes que lo esperan
     window.dispatchEvent(new CustomEvent('memoriesDataLoaded', { 
       detail: { 
-        memories: [], // Los datos ya están renderizados en el DOM
+        memories: [], // ya renderizadas en el DOM
         source,
         count: parseInt(count),
-        buildTime: true // Indica que fue cargado en build time
+        buildTime: true // cargado en build time
       } 
     }));
   });
@@ -110,24 +119,19 @@ console.log('📊 Build Info:', buildInfo);
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      const section = entry.target as HTMLElement;
+      const section = entry.target;
       const index = parseInt(section.dataset.index || '0');
       const textElement = section.querySelector('.memory-text');
-      
+
       if (entry.isIntersecting) {
-        // Animate text
         if (textElement) {
           textElement.classList.remove('opacity-0', 'translate-y-8');
           textElement.classList.add('opacity-100', 'translate-y-0');
         }
-        
-        // Update navigation
-        if ((window as any).updateNavigation) {
-          (window as any).updateNavigation(index);
+        if (window.updateNavigation) {
+          window.updateNavigation(index);
         }
-
       } else {
-        // Reset text animation
         if (textElement) {
           textElement.classList.add('opacity-0', 'translate-y-8');
           textElement.classList.remove('opacity-100', 'translate-y-0');
@@ -136,7 +140,6 @@ console.log('📊 Build Info:', buildInfo);
     });
   }, observerOptions);
 
-  // Observe all sections including album cover
   document.addEventListener('DOMContentLoaded', () => {
     const sections = document.querySelectorAll('section');
     sections.forEach(section => observer.observe(section));
@@ -151,40 +154,59 @@ console.log('📊 Build Info:', buildInfo);
         const rect = section.getBoundingClientRect();
         return rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2;
       });
-      
       let targetIndex;
       if (e.key === 'ArrowDown') {
         targetIndex = Math.min(currentIndex + 1, sections.length - 1);
       } else {
         targetIndex = Math.max(currentIndex - 1, 0);
       }
-      
       sections[targetIndex]?.scrollIntoView({ behavior: 'smooth' });
     }
   });
 
-  // API pública para compatibilidad (ahora solo retorna info del build)
-  (window as any).getMemoriesStatus = () => {
-    const buildInfo = (window as any).buildInfo || {};
+  // API pública para compatibilidad (solo info del build)
+  window.getMemoriesStatus = () => {
+    const buildInfo = window.buildInfo || {};
     return {
-      data: [], // Los datos están en el DOM, no en memoria
+      data: [], // en DOM
       source: buildInfo.source || 'unknown',
       count: buildInfo.count || 0,
       buildTime: true,
-      hasGoogleDriveUrl: buildInfo.source === 'google-drive'
+      hasDataUrl: !!import.meta.env?.VITE_DATA_URL
     };
   };
 
-  // Función de recarga que ahora solo hace refresh de la página
-  (window as any).reloadFromGoogleDrive = () => {
-    console.log('🔄 Recarga solicitada - refrescando página para rebuild...');
-    window.location.reload();
-  };
+  // (Opcional) Recarga soft en cliente para ver cambios sin redeploy
+  // Esto intenta traer el JSON en runtime y dispara el mismo evento con los datos reales,
+  // pero OJO: como tus componentes renderizan en build, tendrías que
+  // o) re-hidratar/actualizar el DOM manualmente, o
+  // b) solo usarlo para analytics/estado.
+  (async () => {
+    const url = import.meta.env?.VITE_DATA_URL;
+    if (!url) return;
+    try {
+      const ac = new AbortController();
+      const id = setTimeout(() => ac.abort(), 6000);
+      // cache busting suave (CDN de GitHub puede cachear agresivo)
+      const res = await fetch(`${url}?t=${Date.now()}`, { signal: ac.signal, cache: 'no-store' });
+      clearTimeout(id);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          window.dispatchEvent(new CustomEvent('memoriesDataLoaded', { 
+            detail: { memories: data, source: 'github', count: data.length, buildTime: false }
+          }));
+          console.log(`🔄 (Runtime) Memorias disponibles desde GitHub: ${data.length}`);
+        }
+      }
+    } catch (e) {
+      console.warn('No se pudo actualizar desde GitHub en runtime:', e?.message || e);
+    }
+  })();
 
-  // Debug info para desarrollo
   if (import.meta.env.MODE === 'development') {
     console.log('🔧 Modo desarrollo activo');
-    console.log('📊 Estado de memorias:', (window as any).getMemoriesStatus());
+    console.log('📊 Estado de memorias:', window.getMemoriesStatus());
   }
 </script>
 
@@ -192,13 +214,6 @@ console.log('📊 Build Info:', buildInfo);
   .album-container {
     font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
   }
-  
-  /* Indicador de desarrollo */
-  .album-container[data-source="local"]::before {
-    content: '';
-  }
-  
-  .album-container[data-source="google-drive"]::before {
-    content: '';
-  }
+  .album-container[data-source="local"]::before { content: ''; }
+  .album-container[data-source="github"]::before { content: ''; }
 </style>

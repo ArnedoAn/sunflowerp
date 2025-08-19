@@ -9,40 +9,43 @@ interface Props {
   index: number;
 }
 
-const { image, text, song, index } = Astro.props;
+const { image, text, song, index } = Astro.props as Props;
 
-// Cargar iconos - con fallback a datos locales
-let iconsData = iconsDataLocal;
-let iconsSource = 'local';
+// Cargar iconos - fallback local
+let iconsData: Array<{ url?: string; alt?: string }> = iconsDataLocal;
+let iconsSource: 'local' | 'github' = 'local';
 
-// Intentar cargar desde Google Drive en build time
-const GOOGLE_DRIVE_ICONS_URL = import.meta.env.VITE_GOOGLE_DRIVE_ICONS_URL || 
-                               import.meta.env.PUBLIC_GOOGLE_DRIVE_ICONS_URL;
+const ICONS_DATA_URL = import.meta.env.VITE_ICONS_URL || import.meta.env.PUBLIC_ICONS_URL;
 
-if (GOOGLE_DRIVE_ICONS_URL) {
+if (ICONS_DATA_URL) {
   try {
-    console.log('🌐 Intentando cargar iconos desde Google Drive...');
-    const response = await fetch(GOOGLE_DRIVE_ICONS_URL, {
-      signal: AbortSignal.timeout(5000)
+    console.log('🌐 Intentando cargar iconos desde GitHub Raw...');
+    const response = await fetch(ICONS_DATA_URL, {
+      signal: AbortSignal.timeout(5000),
+      cache: 'no-store'
     });
-    
+
     if (response.ok) {
-      const googleDriveIcons = await response.json();
-      if (Array.isArray(googleDriveIcons) && googleDriveIcons.length > 0) {
-        iconsData = googleDriveIcons;
-        iconsSource = 'google-drive';
-        console.log('✅ Iconos cargados desde Google Drive:', iconsData.length);
+      const remoteIcons = await response.json();
+      if (Array.isArray(remoteIcons) && remoteIcons.length > 0) {
+        iconsData = remoteIcons;
+        iconsSource = 'github';
+        console.log('✅ Iconos cargados desde GitHub:', iconsData.length);
+      } else {
+        console.warn('⚠️ Datos de iconos (GitHub) no válidos, usando fallback local');
       }
+    } else {
+      console.warn(`⚠️ Error HTTP ${response.status} al cargar iconos, usando fallback local`);
     }
   } catch (error) {
     console.warn('⚠️ Fallback a iconos locales:', (error as Error).message);
   }
 } else {
-  console.log('📁 Usando iconos locales (no hay URL de Google Drive configurada)');
+  console.log('📁 Usando iconos locales (no hay VITE_ICONS_URL configurada)');
 }
 
 // Seleccionar icono aleatorio para esta instancia
-const randomIcon = iconsData[Math.floor(Math.random() * iconsData.length)];
+const randomIcon = iconsData[Math.floor(Math.random() * iconsData.length)] ?? {};
 
 // SVG de emergencia
 const emergencySVG = `<svg fill="currentColor" viewBox="0 0 24 24" class="w-6 h-6"><path d="M12,2L13.09,8.26L22,9L17,14L18.18,22.73L12,19.27L5.82,22.73L7,14L2,9L10.91,8.26L12,2Z"/></svg>`;
@@ -148,10 +151,7 @@ const emergencySVG = `<svg fill="currentColor" viewBox="0 0 24 24" class="w-6 h-
 </section>
 
 <style>
-  .memory-section {
-    position: sticky;
-    top: 0;
-  }
+  .memory-section { position: sticky; top: 0; }
   
   .photo-frame {
     box-shadow: 
@@ -159,103 +159,53 @@ const emergencySVG = `<svg fill="currentColor" viewBox="0 0 24 24" class="w-6 h-
       0 8px 16px rgba(0, 0, 0, 0.1),
       inset 0 1px 0 rgba(255, 255, 255, 0.8);
   }
-  
   .photo-frame:hover {
     box-shadow: 
       0 25px 50px rgba(0, 0, 0, 0.25),
       0 10px 20px rgba(0, 0, 0, 0.15),
       inset 0 1px 0 rgba(255, 255, 255, 0.8);
   }
-  
   .book-page-content {
     box-shadow: 
       0 10px 20px rgba(0, 0, 0, 0.1),
       0 4px 8px rgba(0, 0, 0, 0.05);
   }
-  
   /* Efecto de escritura a mano */
-  .memory-text blockquote {
-    animation: handwriting 2s ease-out forwards;
-    animation-delay: 0.5s;
-    opacity: 0;
-  }
-  
-  .memory-text.opacity-100 blockquote {
-    opacity: 1;
-  }
-  
+  .memory-text blockquote { animation: handwriting 2s ease-out forwards; animation-delay: 0.5s; opacity: 0; }
+  .memory-text.opacity-100 blockquote { opacity: 1; }
   @keyframes handwriting {
-    0% {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    20% {
-      opacity: 0.3;
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    0% { opacity: 0; transform: translateY(10px); }
+    20% { opacity: 0.3; }
+    100% { opacity: 1; transform: translateY(0); }
   }
-  
-  /* Responsive adjustments */
+  /* Responsive */
   @media (max-width: 1024px) {
-    .photo-frame {
-      transform: rotate(0deg) !important;
-    }
-    
-    .memory-section .grid {
-      grid-template-columns: 1fr;
-      gap: 2rem;
-    }
-    
-    .memory-section .absolute.inset-0.flex {
-      position: relative;
-      margin-bottom: 2rem;
-    }
+    .photo-frame { transform: rotate(0deg) !important; }
+    .memory-section .grid { grid-template-columns: 1fr; gap: 2rem; }
+    .memory-section .absolute.inset-0.flex { position: relative; margin-bottom: 2rem; }
   }
-  
   @media (max-width: 640px) {
-    .photo-frame {
-      padding: 0.75rem;
-      padding-bottom: 1.5rem;
-    }
-    
-    .book-page-content {
-      padding: 1.5rem;
-    }
+    .photo-frame { padding: 0.75rem; padding-bottom: 1.5rem; }
+    .book-page-content { padding: 1.5rem; }
   }
 </style>
 
 <script>
-  // Solo el JavaScript mínimo necesario para animaciones
   document.addEventListener('DOMContentLoaded', () => {
     // Intersection Observer for scroll animations
-    const observerOptions = {
-      threshold: 0.5,
-      rootMargin: '-10% 0px -10% 0px'
-    };
-
+    const observerOptions = { threshold: 0.5, rootMargin: '-10% 0px -10% 0px' };
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        const section = entry.target as HTMLElement;
+        const section = entry.target;
         const index = parseInt(section.dataset.index || '0');
         const textElement = section.querySelector('.memory-text');
-        
         if (entry.isIntersecting) {
-          // Animate text
           if (textElement) {
             textElement.classList.remove('opacity-0', 'translate-y-8');
             textElement.classList.add('opacity-100', 'translate-y-0');
           }
-          
-          // Update navigation
-          if ((window as any).updateNavigation) {
-            (window as any).updateNavigation(index);
-          }
-
+          if (window.updateNavigation) { window.updateNavigation(index); }
         } else {
-          // Reset text animation
           if (textElement) {
             textElement.classList.add('opacity-0', 'translate-y-8');
             textElement.classList.remove('opacity-100', 'translate-y-0');
@@ -269,7 +219,7 @@ const emergencySVG = `<svg fill="currentColor" viewBox="0 0 24 24" class="w-6 h-
     sections.forEach(section => observer.observe(section));
   });
 
-  // Optional: Add keyboard navigation
+  // Optional: keyboard navigation
   document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -278,14 +228,9 @@ const emergencySVG = `<svg fill="currentColor" viewBox="0 0 24 24" class="w-6 h-
         const rect = section.getBoundingClientRect();
         return rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2;
       });
-      
       let targetIndex;
-      if (e.key === 'ArrowDown') {
-        targetIndex = Math.min(currentIndex + 1, sections.length - 1);
-      } else {
-        targetIndex = Math.max(currentIndex - 1, 0);
-      }
-      
+      if (e.key === 'ArrowDown') targetIndex = Math.min(currentIndex + 1, sections.length - 1);
+      else targetIndex = Math.max(currentIndex - 1, 0);
       sections[targetIndex]?.scrollIntoView({ behavior: 'smooth' });
     }
   });
